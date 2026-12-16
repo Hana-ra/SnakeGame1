@@ -1,10 +1,24 @@
-<!DOCTYPE html>
+     <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>بازی مار - نسخه کامل</title>
+  <meta name="theme-color" content="#1e1e2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="بازی مار">
+  <title>بازی مار - نسخه نهایی</title>
+  <link id="pwaManifest" rel="manifest">
   <style>
+    :root {
+      --bg-top: #24273a;
+      --bg-bottom: #11111b;
+      --panel-bg: rgba(49, 50, 68, 0.85);
+      --accent: #a6e3a1;
+      --accent-2: #74c7ec;
+      --text-main: #cdd6f4;
+      --border-soft: rgba(166, 227, 161, 0.35);
+    }
     * {
       box-sizing: border-box;
       user-select: none;
@@ -17,55 +31,54 @@
       justify-content: center;
       min-height: 100vh;
       margin: 0;
-      padding: 10px 0;
-      background: radial-gradient(circle at top, #24273a, #11111b 75%);
-      color: #cdd6f4;
+      padding: 8px 0;
+      background: radial-gradient(circle at top, var(--bg-top), var(--bg-bottom) 75%);
+      color: var(--text-main);
       font-family: Tahoma, sans-serif;
       touch-action: none;
     }
     .header {
       display: flex;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       width: 92vw;
       max-width: 360px;
       margin-bottom: 8px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: bold;
     }
     .score-box {
       flex: 1;
       text-align: center;
-      background: rgba(49, 50, 68, 0.85);
-      border: 1px solid rgba(166, 227, 161, 0.25);
-      padding: 7px 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-soft);
+      padding: 7px 6px;
       border-radius: 10px;
     }
     .score-box span {
-      color: #a6e3a1;
+      color: var(--accent);
     }
-    .controls-top {
-      margin-bottom: 8px;
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-      justify-content: center;
+    .action-bar {
       width: 92vw;
       max-width: 360px;
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+      justify-content: space-between;
     }
-    select, button.ctrl-btn {
+    button.ctrl-btn {
       background-color: #313244;
       color: #fff;
       border: 1px solid #45475a;
-      padding: 6px 9px;
+      padding: 7px 8px;
       border-radius: 8px;
       font-family: Tahoma, sans-serif;
       font-size: 12px;
       cursor: pointer;
+      flex: 1;
     }
     button.restart-btn {
-      background: linear-gradient(135deg, #a6e3a1, #74c7ec);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #11111b;
       font-weight: bold;
       border: none;
@@ -75,47 +88,71 @@
       color: #f9e2af;
       font-weight: bold;
     }
-    .bonus-bar-wrap {
+    .status-bars {
       width: 92vw;
       max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 6px;
+      min-height: 14px;
+    }
+    .bar-row {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .bar-row.active {
+      display: flex;
+    }
+    .bar-label {
+      min-width: 68px;
+      font-weight: bold;
+    }
+    .bar-track {
+      flex: 1;
       height: 6px;
       background: #1e1e2e;
       border-radius: 4px;
-      margin-bottom: 8px;
       overflow: hidden;
-      opacity: 0;
-      transition: opacity 0.2s ease;
     }
-    .bonus-bar-wrap.active {
-      opacity: 1;
-    }
-    .bonus-bar {
+    .bar-fill {
       height: 100%;
       width: 100%;
-      background: linear-gradient(90deg, #f9e2af, #fab387);
       transition: width 0.08s linear;
     }
+    .bonus-fill {
+      background: linear-gradient(90deg, #f9e2af, #fab387);
+    }
+    .power-fill {
+      background: linear-gradient(90deg, #89b4fa, #cba6f7);
+    }
     canvas {
-      border: 2px solid rgba(166, 227, 161, 0.65);
+      border: 2px solid var(--accent);
       background-color: #11111b;
       border-radius: 12px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 22px rgba(166, 227, 161, 0.18);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
       width: 92vw;
       height: 92vw;
       max-width: 360px;
       max-height: 360px;
+      transition: border-color 0.25s ease;
+    }
+    canvas.wrap-mode {
+      border-style: dashed;
     }
     .d-pad {
       display: grid;
       grid-template-columns: repeat(3, 58px);
-      grid-template-rows: repeat(2, 54px);
+      grid-template-rows: repeat(2, 52px);
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
       direction: ltr;
     }
     .d-btn {
       background: linear-gradient(180deg, #313244, #24273a);
-      color: #a6e3a1;
+      color: var(--accent);
       border: 1px solid #585b70;
       border-radius: 14px;
       font-size: 20px;
@@ -128,39 +165,124 @@
     .d-btn:active {
       transform: translateY(3px);
       box-shadow: 0 1px 0 #11111b;
-      background: #a6e3a1;
+      background: var(--accent);
       color: #11111b;
     }
     .up { grid-column: 2; grid-row: 1; }
     .left { grid-column: 1; grid-row: 2; }
     .down { grid-column: 2; grid-row: 2; }
     .right { grid-column: 3; grid-row: 2; }
+
+    /* پنل تنظیمات جداگانه */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 27, 0.8);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .settings-modal {
+      width: 100%;
+      max-width: 345px;
+      background: #1e1e2e;
+      border: 1px solid #45475a;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .settings-title {
+      margin: 0 0 14px 0;
+      font-size: 16px;
+      color: var(--accent);
+    }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 11px;
+      font-size: 13px;
+    }
+    .setting-row select {
+      background-color: #313244;
+      color: #fff;
+      border: 1px solid #45475a;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-family: Tahoma, sans-serif;
+      font-size: 12px;
+      min-width: 135px;
+    }
+    .pwa-hint {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: rgba(49, 50, 68, 0.6);
+      border-radius: 8px;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #bac2de;
+    }
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .apply-btn {
+      flex: 1;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #11111b;
+      border: none;
+      border-radius: 8px;
+      padding: 9px;
+      font-family: Tahoma, sans-serif;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .close-btn {
+      background: #313244;
+      color: #cdd6f4;
+      border: 1px solid #45475a;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-family: Tahoma, sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
   <div class="header">
     <div class="score-box">امتیاز: <span id="score">0</span></div>
+    <div class="score-box">مرحله: <span id="level">1</span></div>
     <div class="score-box">رکورد: <span id="highScore">0</span></div>
   </div>
 
-  <div class="controls-top">
-    <select id="speed" onchange="resetGame()" title="سرعت بازی">
-      <option value="150">آهسته</option>
-      <option value="105" selected>معمولی</option>
-      <option value="72">سریع</option>
-    </select>
-    <select id="obstacleMode" onchange="resetGame()" title="وضعیت موانع">
-      <option value="on" selected>با موانع</option>
-      <option value="off">بدون مانع</option>
-    </select>
+  <div class="action-bar">
+    <button class="ctrl-btn" onclick="openSettings()">⚙️ تنظیمات</button>
     <button class="ctrl-btn" id="soundBtn" onclick="toggleSound()">🔊 صدا</button>
     <button class="ctrl-btn pause-btn" id="pauseBtn" onclick="togglePause()">مکث</button>
     <button class="ctrl-btn restart-btn" onclick="resetGame()">شروع مجدد</button>
   </div>
 
-  <div class="bonus-bar-wrap" id="bonusBarWrap">
-    <div class="bonus-bar" id="bonusBar"></div>
+  <div class="status-bars">
+    <div class="bar-row" id="bonusBarWrap">
+      <span class="bar-label" style="color:#f9e2af;">★ غذای ویژه</span>
+      <div class="bar-track"><div class="bar-fill bonus-fill" id="bonusBar"></div></div>
+    </div>
+    <div class="bar-row" id="powerBarWrap">
+      <span class="bar-label" id="powerLabel" style="color:#89b4fa;">🛡️ سپر</span>
+      <div class="bar-track"><div class="bar-fill power-fill" id="powerBar"></div></div>
+    </div>
   </div>
 
   <canvas id="game" width="360" height="360"></canvas>
@@ -172,14 +294,126 @@
     <button class="d-btn right" onclick="setDirection('RIGHT')">▶</button>
   </div>
 
+  <!-- پنل جداگانه تنظیمات -->
+  <div class="modal-backdrop" id="settingsModal" onclick="handleBackdropClick(event)">
+    <div class="settings-modal">
+      <h3 class="settings-title">⚙️ تنظیمات بازی</h3>
+
+      <div class="setting-row">
+        <label for="themeSelect">پوسته رنگی (تم):</label>
+        <select id="themeSelect">
+          <option value="aurora">شفق قطبی</option>
+          <option value="neon">نئون سایبری</option>
+          <option value="forest">جنگل زمردی</option>
+          <option value="sunset">غروب آتشین</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="wallMode">نوع دیوار:</label>
+        <select id="wallMode">
+          <option value="solid">دیوار کشنده</option>
+          <option value="wrap">عبور از دیوار</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="speed">سرعت پایه:</label>
+        <select id="speed">
+          <option value="150">آهسته</option>
+          <option value="110" selected>معمولی</option>
+          <option value="78">سریع</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="levelMode">مراحل و افزایش سرعت:</label>
+        <select id="levelMode">
+          <option value="on" selected>فعال (هر ۱۰ امتیاز)</option>
+          <option value="off">غیرفعال</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="obstacleMode">موانع داخلی:</label>
+        <select id="obstacleMode">
+          <option value="on" selected>فعال</option>
+          <option value="off">غیرفعال</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="powerupMode">آیتم‌های قدرتی:</label>
+        <select id="powerupMode">
+          <option value="on" selected>فعال (سپر / کند / x2)</option>
+          <option value="off">غیرفعال</option>
+        </select>
+      </div>
+
+      <div class="pwa-hint">
+        📲 <b>نصب روی گوشی (PWA):</b> در منوی مرورگر موبایل گزینه <b>Add to Home Screen</b> را بزنید تا بازی مثل اپلیکیشن مستقل نصب شود.
+      </div>
+
+      <div class="modal-footer">
+        <button class="apply-btn" onclick="applySettings()">اعمال و شروع مجدد</button>
+        <button class="close-btn" onclick="closeSettings()">بستن</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // ساخت مانیفست داخلی برای نصب به عنوان وب‌اپ (PWA)
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1e1e2e"/><path d="M120 340h180a60 60 0 0 0 0-120h-80a60 60 0 0 1 0-120h170" fill="none" stroke="#a6e3a1" stroke-width="54" stroke-linecap="round"/><circle cx="395" cy="100" r="24" fill="#f38ba8"/></svg>`;
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
+      const manifest = {
+        name: "بازی مار پیشرفته",
+        short_name: "بازی مار",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#11111b",
+        theme_color: "#1e1e2e",
+        icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      document.getElementById("pwaManifest").href = URL.createObjectURL(blob);
+    })();
+
+    const themes = {
+      aurora: {
+        bgTop: "#24273a", bgBottom: "#11111b", accent: "#a6e3a1", accent2: "#74c7ec",
+        cellA: "#141422", cellB: "#181828", snakeHead: "#a6e3a1",
+        snakeBody1: "rgba(64, 160, 43, ", snakeBody2: "rgba(23, 146, 153, ",
+        food: "#f38ba8", foodEdge: "#c9184a"
+      },
+      neon: {
+        bgTop: "#1a0b2e", bgBottom: "#090414", accent: "#00f5d4", accent2: "#f15bb5",
+        cellA: "#100720", cellB: "#150a29", snakeHead: "#00f5d4",
+        snakeBody1: "rgba(0, 245, 212, ", snakeBody2: "rgba(241, 91, 181, ",
+        food: "#fee440", foodEdge: "#f15bb5"
+      },
+      forest: {
+        bgTop: "#1b2e1e", bgBottom: "#0d170f", accent: "#95d5b2", accent2: "#52b788",
+        cellA: "#111f14", cellB: "#162619", snakeHead: "#b7e4c7",
+        snakeBody1: "rgba(82, 183, 136, ", snakeBody2: "rgba(45, 106, 79, ",
+        food: "#ff758f", foodEdge: "#c9184a"
+      },
+      sunset: {
+        bgTop: "#331a24", bgBottom: "#170b10", accent: "#fab387", accent2: "#f38ba8",
+        cellA: "#1c0e14", cellB: "#241219", snakeHead: "#f9e2af",
+        snakeBody1: "rgba(250, 179, 135, ", snakeBody2: "rgba(243, 139, 168, ",
+        food: "#89dceb", foodEdge: "#1e66f5"
+      }
+    };
+
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
     const box = 18;
     const gridCount = canvas.width / box;
 
     let score = 0;
-    let highScore = localStorage.getItem("snakeHighScore") || 0;
+    let level = 1;
+    let highScore = parseInt(localStorage.getItem("snakeHighScore") || "0", 10);
     document.getElementById("highScore").innerText = highScore;
 
     let snake = [];
@@ -187,21 +421,60 @@
     let food = {};
     let bonusFood = null;
     let bonusTimer = 0;
-    const bonusMaxTime = 55; // تعداد فریم‌های ماندگاری غذای ویژه
+    const bonusMaxTime = 55;
     let foodsEaten = 0;
+
+    // آیتم‌های قدرتی روی زمین و فعال
+    let fieldPowerup = null;
+    let fieldPowerupTimer = 0;
+    let activePowerup = null; // { type: 'shield' | 'slow' | 'double', timer: number, max: number }
 
     let d = "";
     let nextD = "";
     let gameInterval;
+    let currentSpeed = 110;
     let isGameOver = false;
     let isPaused = false;
+    let wasPausedBeforeModal = false;
     let soundEnabled = true;
 
     let particles = [];
     let floatingTexts = [];
     let pulsePhase = 0;
 
-    // موتور صوتی ساده با Web Audio API
+    // بارگذاری تنظیمات ذخیره‌شده
+    function loadSavedSettings() {
+      const saved = JSON.parse(localStorage.getItem("snakeSettings") || "{}");
+      if (saved.theme) document.getElementById("themeSelect").value = saved.theme;
+      if (saved.wallMode) document.getElementById("wallMode").value = saved.wallMode;
+      if (saved.speed) document.getElementById("speed").value = saved.speed;
+      if (saved.levelMode) document.getElementById("levelMode").value = saved.levelMode;
+      if (saved.obstacleMode) document.getElementById("obstacleMode").value = saved.obstacleMode;
+      if (saved.powerupMode) document.getElementById("powerupMode").value = saved.powerupMode;
+      applyThemeColors();
+    }
+
+    function saveSettings() {
+      const data = {
+        theme: document.getElementById("themeSelect").value,
+        wallMode: document.getElementById("wallMode").value,
+        speed: document.getElementById("speed").value,
+        levelMode: document.getElementById("levelMode").value,
+        obstacleMode: document.getElementById("obstacleMode").value,
+        powerupMode: document.getElementById("powerupMode").value
+      };
+      localStorage.setItem("snakeSettings", JSON.stringify(data));
+    }
+
+    function applyThemeColors() {
+      const t = themes[document.getElementById("themeSelect").value] || themes.aurora;
+      document.documentElement.style.setProperty("--bg-top", t.bgTop);
+      document.documentElement.style.setProperty("--bg-bottom", t.bgBottom);
+      document.documentElement.style.setProperty("--accent", t.accent);
+      document.documentElement.style.setProperty("--accent-2", t.accent2);
+    }
+
+    // موتور صوتی
     let audioCtx = null;
     function ensureAudio() {
       if (!audioCtx) {
@@ -235,23 +508,53 @@
       osc.stop(audioCtx.currentTime + duration);
     }
 
-    function playMoveSound() {
-      playTone(190, "sine", 0.04, 0.04, 240);
-    }
-
-    function playEatSound() {
-      playTone(520, "triangle", 0.11, 0.15, 780);
-    }
-
+    function playMoveSound() { playTone(190, "sine", 0.04, 0.035, 240); }
+    function playEatSound() { playTone(520, "triangle", 0.11, 0.15, 780); }
     function playBonusSound() {
       playTone(587, "sine", 0.09, 0.16);
       setTimeout(() => playTone(784, "sine", 0.09, 0.16), 75);
       setTimeout(() => playTone(1046, "triangle", 0.18, 0.18), 150);
     }
-
+    function playLevelUpSound() {
+      playTone(440, "triangle", 0.1, 0.15);
+      setTimeout(() => playTone(659, "triangle", 0.1, 0.15), 90);
+      setTimeout(() => playTone(880, "triangle", 0.2, 0.17), 180);
+    }
     function playGameOverSound() {
       playTone(300, "sawtooth", 0.18, 0.16, 180);
       setTimeout(() => playTone(180, "sawtooth", 0.3, 0.16, 75), 160);
+    }
+
+    function isModalOpen() {
+      return document.getElementById("settingsModal").classList.contains("open");
+    }
+
+    function openSettings() {
+      wasPausedBeforeModal = isPaused;
+      if (!isGameOver && d !== "" && !isPaused) {
+        isPaused = true;
+        document.getElementById("pauseBtn").innerText = "ادامه";
+      }
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.remove("open");
+      if (!wasPausedBeforeModal && !isGameOver && isPaused) {
+        isPaused = false;
+        document.getElementById("pauseBtn").innerText = "مکث";
+      }
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === "settingsModal") closeSettings();
+    }
+
+    function applySettings() {
+      saveSettings();
+      applyThemeColors();
+      document.getElementById("settingsModal").classList.remove("open");
+      initGame();
     }
 
     function toggleSound() {
@@ -260,27 +563,41 @@
       if (soundEnabled) playTone(600, "sine", 0.08, 0.1);
     }
 
-    function generateObstacles() {
+    const obstaclePatterns = [
+      [
+        { x: 4, y: 4 }, { x: 5, y: 4 }, { x: 4, y: 5 },
+        { x: 15, y: 4 }, { x: 14, y: 4 }, { x: 15, y: 5 },
+        { x: 4, y: 15 }, { x: 5, y: 15 }, { x: 4, y: 14 },
+        { x: 15, y: 15 }, { x: 14, y: 15 }, { x: 15, y: 14 }
+      ],
+      [
+        { x: 5, y: 6 }, { x: 5, y: 7 }, { x: 5, y: 12 }, { x: 5, y: 13 },
+        { x: 14, y: 6 }, { x: 14, y: 7 }, { x: 14, y: 12 }, { x: 14, y: 13 },
+        { x: 9, y: 3 }, { x: 10, y: 3 }, { x: 9, y: 16 }, { x: 10, y: 16 }
+      ],
+      [
+        { x: 3, y: 9 }, { x: 4, y: 9 }, { x: 5, y: 9 },
+        { x: 14, y: 9 }, { x: 15, y: 9 }, { x: 16, y: 9 },
+        { x: 9, y: 4 }, { x: 9, y: 5 }, { x: 9, y: 14 }, { x: 9, y: 15 }
+      ]
+    ];
+
+    function generateObstacles(patternIndex = null) {
       obstacles = [];
       if (document.getElementById("obstacleMode").value === "off") return;
 
-      // الگوهای متقارن و منصفانه با فاصله امن از مرکز (محل شروع مار)
-      const patterns = [
-        [
-          { x: 4, y: 4 }, { x: 5, y: 4 }, { x: 4, y: 5 },
-          { x: 15, y: 4 }, { x: 14, y: 4 }, { x: 15, y: 5 },
-          { x: 4, y: 15 }, { x: 5, y: 15 }, { x: 4, y: 14 },
-          { x: 15, y: 15 }, { x: 14, y: 15 }, { x: 15, y: 14 }
-        ],
-        [
-          { x: 5, y: 6 }, { x: 5, y: 7 }, { x: 5, y: 12 }, { x: 5, y: 13 },
-          { x: 14, y: 6 }, { x: 14, y: 7 }, { x: 14, y: 12 }, { x: 14, y: 13 },
-          { x: 9, y: 3 }, { x: 10, y: 3 }, { x: 9, y: 16 }, { x: 10, y: 16 }
-        ]
-      ];
+      const idx = patternIndex !== null
+        ? patternIndex % obstaclePatterns.length
+        : Math.floor(Math.random() * obstaclePatterns.length);
 
-      const chosen = patterns[Math.floor(Math.random() * patterns.length)];
-      obstacles = chosen.map(p => ({ x: p.x * box, y: p.y * box }));
+      const candidate = obstaclePatterns[idx].map(p => ({ x: p.x * box, y: p.y * box }));
+      // حذف موانعی که روی سر مار یا جلوی حرکت فوری مار قرار می‌گیرند
+      const head = snake[0] || { x: 10 * box, y: 10 * box };
+      obstacles = candidate.filter(o => {
+        const onSnake = snake.some(s => s.x === o.x && s.y === o.y);
+        const nearHead = Math.abs(o.x - head.x) <= box * 2 && Math.abs(o.y - head.y) <= box * 2;
+        return !onSnake && !nearHead;
+      });
     }
 
     function isCellOccupied(x, y) {
@@ -288,6 +605,7 @@
       if (obstacles.some(o => o.x === x && o.y === y)) return true;
       if (food && food.x === x && food.y === y) return true;
       if (bonusFood && bonusFood.x === x && bonusFood.y === y) return true;
+      if (fieldPowerup && fieldPowerup.x === x && fieldPowerup.y === y) return true;
       return false;
     }
 
@@ -304,29 +622,57 @@
       return cell;
     }
 
+    function syncWallStyle() {
+      const isWrap = document.getElementById("wallMode").value === "wrap";
+      canvas.classList.toggle("wrap-mode", isWrap);
+    }
+
+    function updateLoopSpeed() {
+      const baseSpeed = parseInt(document.getElementById("speed").value, 10);
+      const levelEnabled = document.getElementById("levelMode").value === "on";
+      let targetSpeed = levelEnabled ? Math.max(52, baseSpeed - (level - 1) * 7) : baseSpeed;
+
+      if (activePowerup && activePowerup.type === "slow") {
+        targetSpeed = Math.min(210, Math.round(targetSpeed * 1.45));
+      }
+
+      if (targetSpeed !== currentSpeed || !gameInterval) {
+        currentSpeed = targetSpeed;
+        clearInterval(gameInterval);
+        gameInterval = setInterval(gameLoop, currentSpeed);
+      }
+    }
+
     function initGame() {
       score = 0;
+      level = 1;
       foodsEaten = 0;
       document.getElementById("score").innerText = score;
+      document.getElementById("level").innerText = level;
       snake = [{ x: 10 * box, y: 10 * box }];
       d = "";
       nextD = "";
       isGameOver = false;
       isPaused = false;
+      wasPausedBeforeModal = false;
       bonusFood = null;
       bonusTimer = 0;
+      fieldPowerup = null;
+      activePowerup = null;
       particles = [];
       floatingTexts = [];
+
       document.getElementById("pauseBtn").innerText = "مکث";
       document.getElementById("bonusBarWrap").classList.remove("active");
+      document.getElementById("powerBarWrap").classList.remove("active");
+      syncWallStyle();
 
-      generateObstacles();
+      generateObstacles(0);
       food = {};
       food = randomFreeCell();
 
-      clearInterval(gameInterval);
-      const speed = parseInt(document.getElementById("speed").value);
-      gameInterval = setInterval(gameLoop, speed);
+      currentSpeed = 0;
+      updateLoopSpeed();
     }
 
     function resetGame() {
@@ -343,7 +689,7 @@
     }
 
     function setDirection(newDir) {
-      if (isGameOver || isPaused) return;
+      if (isGameOver || isPaused || isModalOpen()) return;
       let changed = false;
       if (newDir === "LEFT" && d !== "RIGHT" && nextD !== "LEFT") { nextD = "LEFT"; changed = true; }
       else if (newDir === "UP" && d !== "DOWN" && nextD !== "UP") { nextD = "UP"; changed = true; }
@@ -354,6 +700,11 @@
     }
 
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && isModalOpen()) {
+        closeSettings();
+        return;
+      }
+      if (isModalOpen()) return;
       if (e.key === "ArrowLeft") setDirection("LEFT");
       else if (e.key === "ArrowUp") setDirection("UP");
       else if (e.key === "ArrowRight") setDirection("RIGHT");
@@ -410,13 +761,38 @@
       });
     }
 
+    function spawnRandomPowerup() {
+      if (document.getElementById("powerupMode").value === "off") return;
+      if (fieldPowerup || activePowerup) return;
+      const types = ["shield", "slow", "double"];
+      const chosen = types[Math.floor(Math.random() * types.length)];
+      const cell = randomFreeCell();
+      fieldPowerup = { x: cell.x, y: cell.y, type: chosen };
+      fieldPowerupTimer = 70;
+    }
+
+    function activatePowerup(type) {
+      const maxDuration = 75;
+      activePowerup = { type, timer: maxDuration, max: maxDuration };
+      const labels = {
+        shield: "🛡️ سپر فعال",
+        slow: "🐢 حرکت آهسته",
+        double: "💎 امتیاز دوبرابر"
+      };
+      document.getElementById("powerLabel").innerText = labels[type];
+      document.getElementById("powerBar").style.width = "100%";
+      document.getElementById("powerBarWrap").classList.add("active");
+      updateLoopSpeed();
+    }
+
     function drawBoard() {
+      const t = themes[document.getElementById("themeSelect").value] || themes.aurora;
       ctx.fillStyle = "#11111b";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       for (let row = 0; row < gridCount; row++) {
         for (let col = 0; col < gridCount; col++) {
-          ctx.fillStyle = (row + col) % 2 === 0 ? "#141422" : "#181828";
+          ctx.fillStyle = (row + col) % 2 === 0 ? t.cellA : t.cellB;
           ctx.fillRect(col * box, row * box, box, box);
         }
       }
@@ -433,7 +809,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // بافت ضربدری روی مانع
         ctx.strokeStyle = "#313244";
         ctx.beginPath();
         ctx.moveTo(obs.x + 4, obs.y + 4);
@@ -446,6 +821,7 @@
     }
 
     function drawFood() {
+      const t = themes[document.getElementById("themeSelect").value] || themes.aurora;
       pulsePhase += 0.2;
       const pulse = Math.sin(pulsePhase) * 1.5;
       const cx = food.x + box / 2;
@@ -453,13 +829,13 @@
       const r = box / 2.4 + pulse * 0.35;
 
       ctx.save();
-      ctx.shadowColor = "#f38ba8";
+      ctx.shadowColor = t.food;
       ctx.shadowBlur = 12;
 
       const grad = ctx.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, r + 2);
-      grad.addColorStop(0, "#ffccd5");
-      grad.addColorStop(0.5, "#f38ba8");
-      grad.addColorStop(1, "#c9184a");
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.5, t.food);
+      grad.addColorStop(1, t.foodEdge);
 
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -467,7 +843,7 @@
       ctx.fill();
 
       ctx.shadowBlur = 0;
-      ctx.fillStyle = "#a6e3a1";
+      ctx.fillStyle = t.accent;
       ctx.beginPath();
       ctx.ellipse(cx + 2, cy - r, 3.2, 1.5, -0.5, 0, Math.PI * 2);
       ctx.fill();
@@ -500,7 +876,34 @@
       ctx.restore();
     }
 
+    function drawFieldPowerup() {
+      if (!fieldPowerup) return;
+      const cx = fieldPowerup.x + box / 2;
+      const cy = fieldPowerup.y + box / 2;
+      const colors = { shield: "#89b4fa", slow: "#94e2d5", double: "#cba6f7" };
+      const icons = { shield: "S", slow: "T", double: "2x" };
+
+      ctx.save();
+      ctx.shadowColor = colors[fieldPowerup.type];
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = colors[fieldPowerup.type];
+      ctx.beginPath();
+      ctx.roundRect(fieldPowerup.x + 2, fieldPowerup.y + 2, box - 4, box - 4, 5);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#11111b";
+      ctx.font = "bold 10px Tahoma";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(icons[fieldPowerup.type], cx, cy + 1);
+      ctx.restore();
+    }
+
     function drawSnake() {
+      const t = themes[document.getElementById("themeSelect").value] || themes.aurora;
+      const hasShield = activePowerup && activePowerup.type === "shield";
+
       for (let i = snake.length - 1; i >= 0; i--) {
         const seg = snake[i];
         const isHead = i === 0;
@@ -508,19 +911,25 @@
 
         ctx.save();
         if (isHead) {
-          ctx.shadowColor = "#a6e3a1";
-          ctx.shadowBlur = 10;
-          ctx.fillStyle = "#a6e3a1";
+          ctx.shadowColor = hasShield ? "#89b4fa" : t.snakeHead;
+          ctx.shadowBlur = hasShield ? 16 : 10;
+          ctx.fillStyle = hasShield ? "#89b4fa" : t.snakeHead;
         } else {
           ctx.fillStyle = i % 2 === 0
-            ? `rgba(64, 160, 43, ${1 - ratio * 0.35})`
-            : `rgba(23, 146, 153, ${1 - ratio * 0.35})`;
+            ? `${t.snakeBody1}${1 - ratio * 0.35})`
+            : `${t.snakeBody2}${1 - ratio * 0.35})`;
         }
 
         const pad = isHead ? 0.5 : 1.5;
         ctx.beginPath();
         ctx.roundRect(seg.x + pad, seg.y + pad, box - pad * 2, box - pad * 2, isHead ? 6 : 4);
         ctx.fill();
+
+        if (hasShield && isHead) {
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
 
         if (isHead) {
           ctx.shadowBlur = 0;
@@ -586,7 +995,7 @@
     }
 
     function drawOverlay(title, subtitle) {
-      ctx.fillStyle = "rgba(17, 17, 27, 0.8)";
+      ctx.fillStyle = "rgba(17, 17, 27, 0.82)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#f38ba8";
       ctx.font = "bold 22px Tahoma";
@@ -597,14 +1006,38 @@
       ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 + 22);
     }
 
-    function updateScore(points) {
-      score += points;
+    function updateScore(basePoints) {
+      const multiplier = (activePowerup && activePowerup.type === "double") ? 2 : 1;
+      const gained = basePoints * multiplier;
+      score += gained;
       document.getElementById("score").innerText = score;
+
       if (score > highScore) {
         highScore = score;
         localStorage.setItem("snakeHighScore", highScore);
         document.getElementById("highScore").innerText = highScore;
       }
+
+      // بررسی ارتقای مرحله هر ۱۰ امتیاز
+      if (document.getElementById("levelMode").value === "on") {
+        const newLevel = Math.floor(score / 10) + 1;
+        if (newLevel > level) {
+          level = newLevel;
+          document.getElementById("level").innerText = level;
+          playLevelUpSound();
+          generateObstacles(level - 1);
+          updateLoopSpeed();
+          floatingTexts.push({
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            text: `مرحله ${level}!`,
+            color: "#74c7ec",
+            alpha: 1
+          });
+        }
+      }
+
+      return gained;
     }
 
     function gameLoop() {
@@ -614,6 +1047,7 @@
           drawObstacles();
           drawFood();
           drawBonusFood();
+          drawFieldPowerup();
           drawSnake();
           drawEffects();
           if (isGameOver) {
@@ -629,7 +1063,7 @@
       drawFood();
 
       if (d !== "") {
-        // مدیریت زمان غذای ویژه
+        // تایمر غذای ویژه
         if (bonusFood) {
           bonusTimer--;
           const pct = Math.max(0, (bonusTimer / bonusMaxTime) * 100);
@@ -637,6 +1071,25 @@
           if (bonusTimer <= 0) {
             bonusFood = null;
             document.getElementById("bonusBarWrap").classList.remove("active");
+          }
+        }
+
+        // تایمر آیتم قدرتی روی زمین
+        if (fieldPowerup) {
+          fieldPowerupTimer--;
+          if (fieldPowerupTimer <= 0) fieldPowerup = null;
+        }
+
+        // تایمر قدرت فعال مار
+        if (activePowerup) {
+          activePowerup.timer--;
+          const pct = Math.max(0, (activePowerup.timer / activePowerup.max) * 100);
+          document.getElementById("powerBar").style.width = pct + "%";
+          if (activePowerup.timer <= 0) {
+            const wasSlow = activePowerup.type === "slow";
+            activePowerup = null;
+            document.getElementById("powerBarWrap").classList.remove("active");
+            if (wasSlow) updateLoopSpeed();
           }
         }
 
@@ -648,34 +1101,61 @@
         if (d === "RIGHT") snakeX += box;
         if (d === "DOWN") snakeY += box;
 
+        const isWrap = document.getElementById("wallMode").value === "wrap";
+        const hasShield = activePowerup && activePowerup.type === "shield";
+        let hitWall = false;
+
+        if (isWrap || hasShield) {
+          if (snakeX < 0) snakeX = (gridCount - 1) * box;
+          else if (snakeX >= canvas.width) snakeX = 0;
+          if (snakeY < 0) snakeY = (gridCount - 1) * box;
+          else if (snakeY >= canvas.height) snakeY = 0;
+        } else {
+          if (snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height) {
+            hitWall = true;
+          }
+        }
+
         let grew = false;
 
         // خوردن غذای معمولی
-        if (snakeX === food.x && snakeY === food.y) {
-          updateScore(1);
+        if (!hitWall && snakeX === food.x && snakeY === food.y) {
+          const gained = updateScore(1);
           foodsEaten++;
           playEatSound();
-          spawnEatEffects(food.x, food.y, "+1", ["#a6e3a1", "#f38ba8", "#89b4fa"]);
+          spawnEatEffects(food.x, food.y, `+${gained}`, ["#a6e3a1", "#f38ba8", "#89b4fa"]);
           food = randomFreeCell();
           grew = true;
 
-          // ظاهر شدن غذای ویژه هر ۴ غذا یک‌بار
           if (foodsEaten % 4 === 0 && !bonusFood) {
             bonusFood = randomFreeCell();
             bonusTimer = bonusMaxTime;
             document.getElementById("bonusBar").style.width = "100%";
             document.getElementById("bonusBarWrap").classList.add("active");
           }
+          if (foodsEaten % 6 === 0) {
+            spawnRandomPowerup();
+          }
         }
 
         // خوردن غذای ویژه
-        if (bonusFood && snakeX === bonusFood.x && snakeY === bonusFood.y) {
-          updateScore(5);
+        if (!hitWall && bonusFood && snakeX === bonusFood.x && snakeY === bonusFood.y) {
+          const gained = updateScore(5);
           playBonusSound();
-          spawnEatEffects(bonusFood.x, bonusFood.y, "+5 ★", ["#f9e2af", "#fab387", "#a6e3a1"]);
+          spawnEatEffects(bonusFood.x, bonusFood.y, `+${gained} ★`, ["#f9e2af", "#fab387", "#a6e3a1"]);
           bonusFood = null;
           document.getElementById("bonusBarWrap").classList.remove("active");
           grew = true;
+        }
+
+        // گرفتن آیتم قدرتی
+        if (!hitWall && fieldPowerup && snakeX === fieldPowerup.x && snakeY === fieldPowerup.y) {
+          const type = fieldPowerup.type;
+          fieldPowerup = null;
+          playBonusSound();
+          activatePowerup(type);
+          const names = { shield: "سپر!", slow: "آهسته!", double: "امتیاز x2!" };
+          spawnEatEffects(snakeX, snakeY, names[type], ["#89b4fa", "#cba6f7", "#94e2d5"]);
         }
 
         if (!grew) {
@@ -683,18 +1163,15 @@
         }
 
         let newHead = { x: snakeX, y: snakeY };
+        const hitObstacle = !hasShield && obstacles.some(obs => obs.x === newHead.x && obs.y === newHead.y);
+        const hitSelf = snake.some(seg => seg.x === newHead.x && seg.y === newHead.y);
 
-        // بررسی برخورد با دیوار، بدن مار یا موانع
-        if (
-          snakeX < 0 || snakeX >= canvas.width ||
-          snakeY < 0 || snakeY >= canvas.height ||
-          snake.some(seg => seg.x === newHead.x && seg.y === newHead.y) ||
-          obstacles.some(obs => obs.x === newHead.x && obs.y === newHead.y)
-        ) {
+        if (hitWall || hitSelf || hitObstacle) {
           clearInterval(gameInterval);
           isGameOver = true;
           playGameOverSound();
           drawBonusFood();
+          drawFieldPowerup();
           drawSnake();
           drawEffects();
           drawOverlay("بازی تمام شد!", "برای بازی دوباره دکمه شروع مجدد را بزنید");
@@ -705,10 +1182,12 @@
       }
 
       drawBonusFood();
+      drawFieldPowerup();
       drawSnake();
       drawEffects();
     }
 
+    loadSavedSettings();
     initGame();
   </script>
 </body>
