@@ -1,14 +1,9 @@
-     <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#1e1e2e">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="بازی مار">
   <title>بازی مار - نسخه نهایی</title>
-  <link id="pwaManifest" rel="manifest">
   <style>
     :root {
       --bg-top: #24273a;
@@ -221,15 +216,6 @@
       font-size: 12px;
       min-width: 135px;
     }
-    .pwa-hint {
-      margin-top: 10px;
-      padding: 8px 10px;
-      background: rgba(49, 50, 68, 0.6);
-      border-radius: 8px;
-      font-size: 11px;
-      line-height: 1.6;
-      color: #bac2de;
-    }
     .modal-footer {
       display: flex;
       gap: 8px;
@@ -350,10 +336,6 @@
         </select>
       </div>
 
-      <div class="pwa-hint">
-        📲 <b>نصب روی گوشی (PWA):</b> در منوی مرورگر موبایل گزینه <b>Add to Home Screen</b> را بزنید تا بازی مثل اپلیکیشن مستقل نصب شود.
-      </div>
-
       <div class="modal-footer">
         <button class="apply-btn" onclick="applySettings()">اعمال و شروع مجدد</button>
         <button class="close-btn" onclick="closeSettings()">بستن</button>
@@ -362,23 +344,6 @@
   </div>
 
   <script>
-    // ساخت مانیفست داخلی برای نصب به عنوان وب‌اپ (PWA)
-    (function setupPWA() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1e1e2e"/><path d="M120 340h180a60 60 0 0 0 0-120h-80a60 60 0 0 1 0-120h170" fill="none" stroke="#a6e3a1" stroke-width="54" stroke-linecap="round"/><circle cx="395" cy="100" r="24" fill="#f38ba8"/></svg>`;
-      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
-      const manifest = {
-        name: "بازی مار پیشرفته",
-        short_name: "بازی مار",
-        start_url: ".",
-        display: "standalone",
-        background_color: "#11111b",
-        theme_color: "#1e1e2e",
-        icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-      document.getElementById("pwaManifest").href = URL.createObjectURL(blob);
-    })();
-
     const themes = {
       aurora: {
         bgTop: "#24273a", bgBottom: "#11111b", accent: "#a6e3a1", accent2: "#74c7ec",
@@ -424,10 +389,9 @@
     const bonusMaxTime = 55;
     let foodsEaten = 0;
 
-    // آیتم‌های قدرتی روی زمین و فعال
     let fieldPowerup = null;
     let fieldPowerupTimer = 0;
-    let activePowerup = null; // { type: 'shield' | 'slow' | 'double', timer: number, max: number }
+    let activePowerup = null;
 
     let d = "";
     let nextD = "";
@@ -442,7 +406,6 @@
     let floatingTexts = [];
     let pulsePhase = 0;
 
-    // بارگذاری تنظیمات ذخیره‌شده
     function loadSavedSettings() {
       const saved = JSON.parse(localStorage.getItem("snakeSettings") || "{}");
       if (saved.theme) document.getElementById("themeSelect").value = saved.theme;
@@ -474,7 +437,6 @@
       document.documentElement.style.setProperty("--accent-2", t.accent2);
     }
 
-    // موتور صوتی
     let audioCtx = null;
     function ensureAudio() {
       if (!audioCtx) {
@@ -591,7 +553,6 @@
         : Math.floor(Math.random() * obstaclePatterns.length);
 
       const candidate = obstaclePatterns[idx].map(p => ({ x: p.x * box, y: p.y * box }));
-      // حذف موانعی که روی سر مار یا جلوی حرکت فوری مار قرار می‌گیرند
       const head = snake[0] || { x: 10 * box, y: 10 * box };
       obstacles = candidate.filter(o => {
         const onSnake = snake.some(s => s.x === o.x && s.y === o.y);
@@ -649,7 +610,13 @@
       foodsEaten = 0;
       document.getElementById("score").innerText = score;
       document.getElementById("level").innerText = level;
-      snake = [{ x: 10 * box, y: 10 * box }];
+
+      // شروع مار با یک سر و یک بخش دم
+      snake = [
+        { x: 10 * box, y: 10 * box },
+        { x: 9 * box, y: 10 * box }
+      ];
+
       d = "";
       nextD = "";
       isGameOver = false;
@@ -690,6 +657,9 @@
 
     function setDirection(newDir) {
       if (isGameOver || isPaused || isModalOpen()) return;
+      // جلوگیری از حرکت مستقیم به سمت دم در لحظه شروع بازی
+      if (d === "" && newDir === "LEFT") return;
+
       let changed = false;
       if (newDir === "LEFT" && d !== "RIGHT" && nextD !== "LEFT") { nextD = "LEFT"; changed = true; }
       else if (newDir === "UP" && d !== "DOWN" && nextD !== "UP") { nextD = "UP"; changed = true; }
@@ -907,6 +877,7 @@
       for (let i = snake.length - 1; i >= 0; i--) {
         const seg = snake[i];
         const isHead = i === 0;
+        const isTail = i === snake.length - 1 && snake.length > 1;
         const ratio = snake.length > 1 ? i / snake.length : 0;
 
         ctx.save();
@@ -920,9 +891,9 @@
             : `${t.snakeBody2}${1 - ratio * 0.35})`;
         }
 
-        const pad = isHead ? 0.5 : 1.5;
+        const pad = isHead ? 0.5 : (isTail ? 2.6 : 1.5);
         ctx.beginPath();
-        ctx.roundRect(seg.x + pad, seg.y + pad, box - pad * 2, box - pad * 2, isHead ? 6 : 4);
+        ctx.roundRect(seg.x + pad, seg.y + pad, box - pad * 2, box - pad * 2, isHead ? 6 : (isTail ? 7 : 4));
         ctx.fill();
 
         if (hasShield && isHead) {
@@ -933,15 +904,16 @@
 
         if (isHead) {
           ctx.shadowBlur = 0;
-          let eye1 = { x: seg.x + 5, y: seg.y + 5 };
-          let eye2 = { x: seg.x + 13, y: seg.y + 5 };
+          // جهت پیش‌فرض چشم‌ها به سمت راست (مخالف دم) است
+          let eye1 = { x: seg.x + 13, y: seg.y + 5 };
+          let eye2 = { x: seg.x + 13, y: seg.y + 13 };
 
           if (d === "LEFT") {
             eye1 = { x: seg.x + 5, y: seg.y + 5 };
             eye2 = { x: seg.x + 5, y: seg.y + 13 };
-          } else if (d === "RIGHT") {
-            eye1 = { x: seg.x + 13, y: seg.y + 5 };
-            eye2 = { x: seg.x + 13, y: seg.y + 13 };
+          } else if (d === "UP") {
+            eye1 = { x: seg.x + 5, y: seg.y + 5 };
+            eye2 = { x: seg.x + 13, y: seg.y + 5 };
           } else if (d === "DOWN") {
             eye1 = { x: seg.x + 5, y: seg.y + 13 };
             eye2 = { x: seg.x + 13, y: seg.y + 13 };
@@ -1018,7 +990,6 @@
         document.getElementById("highScore").innerText = highScore;
       }
 
-      // بررسی ارتقای مرحله هر ۱۰ امتیاز
       if (document.getElementById("levelMode").value === "on") {
         const newLevel = Math.floor(score / 10) + 1;
         if (newLevel > level) {
@@ -1063,7 +1034,6 @@
       drawFood();
 
       if (d !== "") {
-        // تایمر غذای ویژه
         if (bonusFood) {
           bonusTimer--;
           const pct = Math.max(0, (bonusTimer / bonusMaxTime) * 100);
@@ -1074,13 +1044,11 @@
           }
         }
 
-        // تایمر آیتم قدرتی روی زمین
         if (fieldPowerup) {
           fieldPowerupTimer--;
           if (fieldPowerupTimer <= 0) fieldPowerup = null;
         }
 
-        // تایمر قدرت فعال مار
         if (activePowerup) {
           activePowerup.timer--;
           const pct = Math.max(0, (activePowerup.timer / activePowerup.max) * 100);
@@ -1118,7 +1086,6 @@
 
         let grew = false;
 
-        // خوردن غذای معمولی
         if (!hitWall && snakeX === food.x && snakeY === food.y) {
           const gained = updateScore(1);
           foodsEaten++;
@@ -1138,7 +1105,6 @@
           }
         }
 
-        // خوردن غذای ویژه
         if (!hitWall && bonusFood && snakeX === bonusFood.x && snakeY === bonusFood.y) {
           const gained = updateScore(5);
           playBonusSound();
@@ -1148,7 +1114,6 @@
           grew = true;
         }
 
-        // گرفتن آیتم قدرتی
         if (!hitWall && fieldPowerup && snakeX === fieldPowerup.x && snakeY === fieldPowerup.y) {
           const type = fieldPowerup.type;
           fieldPowerup = null;
