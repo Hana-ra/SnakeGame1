@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>بازی مار - گرافیک پیشرفته</title>
+  <title>بازی مار - نسخه کامل</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,6 +17,7 @@
       justify-content: center;
       min-height: 100vh;
       margin: 0;
+      padding: 10px 0;
       background: radial-gradient(circle at top, #24273a, #11111b 75%);
       color: #cdd6f4;
       font-family: Tahoma, sans-serif;
@@ -25,46 +26,43 @@
     .header {
       display: flex;
       justify-content: space-between;
-      gap: 10px;
-      width: 90vw;
+      gap: 8px;
+      width: 92vw;
       max-width: 360px;
-      margin-bottom: 10px;
-      font-size: 15px;
+      margin-bottom: 8px;
+      font-size: 14px;
       font-weight: bold;
     }
     .score-box {
       flex: 1;
       text-align: center;
-      background: rgba(49, 50, 68, 0.8);
-      border: 1px solid rgba(166, 227, 161, 0.2);
-      padding: 8px 10px;
+      background: rgba(49, 50, 68, 0.85);
+      border: 1px solid rgba(166, 227, 161, 0.25);
+      padding: 7px 8px;
       border-radius: 10px;
-      backdrop-filter: blur(6px);
     }
     .score-box span {
       color: #a6e3a1;
     }
     .controls-top {
-      margin-bottom: 12px;
+      margin-bottom: 8px;
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       flex-wrap: wrap;
       justify-content: center;
+      width: 92vw;
+      max-width: 360px;
     }
     select, button.ctrl-btn {
       background-color: #313244;
       color: #fff;
       border: 1px solid #45475a;
-      padding: 7px 11px;
+      padding: 6px 9px;
       border-radius: 8px;
       font-family: Tahoma, sans-serif;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
-      transition: transform 0.1s ease, background-color 0.2s ease;
-    }
-    button.ctrl-btn:active {
-      transform: scale(0.96);
     }
     button.restart-btn {
       background: linear-gradient(135deg, #a6e3a1, #74c7ec);
@@ -77,22 +75,42 @@
       color: #f9e2af;
       font-weight: bold;
     }
+    .bonus-bar-wrap {
+      width: 92vw;
+      max-width: 360px;
+      height: 6px;
+      background: #1e1e2e;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .bonus-bar-wrap.active {
+      opacity: 1;
+    }
+    .bonus-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f9e2af, #fab387);
+      transition: width 0.08s linear;
+    }
     canvas {
       border: 2px solid rgba(166, 227, 161, 0.65);
       background-color: #11111b;
       border-radius: 12px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 22px rgba(166, 227, 161, 0.18);
-      width: 90vw;
-      height: 90vw;
+      width: 92vw;
+      height: 92vw;
       max-width: 360px;
       max-height: 360px;
     }
     .d-pad {
       display: grid;
-      grid-template-columns: repeat(3, 60px);
-      grid-template-rows: repeat(2, 58px);
+      grid-template-columns: repeat(3, 58px);
+      grid-template-rows: repeat(2, 54px);
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 12px;
       direction: ltr;
     }
     .d-btn {
@@ -100,7 +118,7 @@
       color: #a6e3a1;
       border: 1px solid #585b70;
       border-radius: 14px;
-      font-size: 22px;
+      font-size: 20px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -127,14 +145,22 @@
   </div>
 
   <div class="controls-top">
-    <label for="speed">سرعت:</label>
-    <select id="speed" onchange="resetGame()">
+    <select id="speed" onchange="resetGame()" title="سرعت بازی">
       <option value="150">آهسته</option>
       <option value="105" selected>معمولی</option>
-      <option value="70">سریع</option>
+      <option value="72">سریع</option>
     </select>
+    <select id="obstacleMode" onchange="resetGame()" title="وضعیت موانع">
+      <option value="on" selected>با موانع</option>
+      <option value="off">بدون مانع</option>
+    </select>
+    <button class="ctrl-btn" id="soundBtn" onclick="toggleSound()">🔊 صدا</button>
     <button class="ctrl-btn pause-btn" id="pauseBtn" onclick="togglePause()">مکث</button>
     <button class="ctrl-btn restart-btn" onclick="resetGame()">شروع مجدد</button>
+  </div>
+
+  <div class="bonus-bar-wrap" id="bonusBarWrap">
+    <div class="bonus-bar" id="bonusBar"></div>
   </div>
 
   <canvas id="game" width="360" height="360"></canvas>
@@ -157,28 +183,146 @@
     document.getElementById("highScore").innerText = highScore;
 
     let snake = [];
+    let obstacles = [];
     let food = {};
+    let bonusFood = null;
+    let bonusTimer = 0;
+    const bonusMaxTime = 55; // تعداد فریم‌های ماندگاری غذای ویژه
+    let foodsEaten = 0;
+
     let d = "";
     let nextD = "";
     let gameInterval;
     let isGameOver = false;
     let isPaused = false;
+    let soundEnabled = true;
+
     let particles = [];
     let floatingTexts = [];
     let pulsePhase = 0;
 
+    // موتور صوتی ساده با Web Audio API
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type, duration, vol = 0.12, endFreq = null) {
+      if (!soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (endFreq) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+      }
+
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playMoveSound() {
+      playTone(190, "sine", 0.04, 0.04, 240);
+    }
+
+    function playEatSound() {
+      playTone(520, "triangle", 0.11, 0.15, 780);
+    }
+
+    function playBonusSound() {
+      playTone(587, "sine", 0.09, 0.16);
+      setTimeout(() => playTone(784, "sine", 0.09, 0.16), 75);
+      setTimeout(() => playTone(1046, "triangle", 0.18, 0.18), 150);
+    }
+
+    function playGameOverSound() {
+      playTone(300, "sawtooth", 0.18, 0.16, 180);
+      setTimeout(() => playTone(180, "sawtooth", 0.3, 0.16, 75), 160);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundBtn").innerText = soundEnabled ? "🔊 صدا" : "🔇 بی‌صدا";
+      if (soundEnabled) playTone(600, "sine", 0.08, 0.1);
+    }
+
+    function generateObstacles() {
+      obstacles = [];
+      if (document.getElementById("obstacleMode").value === "off") return;
+
+      // الگوهای متقارن و منصفانه با فاصله امن از مرکز (محل شروع مار)
+      const patterns = [
+        [
+          { x: 4, y: 4 }, { x: 5, y: 4 }, { x: 4, y: 5 },
+          { x: 15, y: 4 }, { x: 14, y: 4 }, { x: 15, y: 5 },
+          { x: 4, y: 15 }, { x: 5, y: 15 }, { x: 4, y: 14 },
+          { x: 15, y: 15 }, { x: 14, y: 15 }, { x: 15, y: 14 }
+        ],
+        [
+          { x: 5, y: 6 }, { x: 5, y: 7 }, { x: 5, y: 12 }, { x: 5, y: 13 },
+          { x: 14, y: 6 }, { x: 14, y: 7 }, { x: 14, y: 12 }, { x: 14, y: 13 },
+          { x: 9, y: 3 }, { x: 10, y: 3 }, { x: 9, y: 16 }, { x: 10, y: 16 }
+        ]
+      ];
+
+      const chosen = patterns[Math.floor(Math.random() * patterns.length)];
+      obstacles = chosen.map(p => ({ x: p.x * box, y: p.y * box }));
+    }
+
+    function isCellOccupied(x, y) {
+      if (snake.some(s => s.x === x && s.y === y)) return true;
+      if (obstacles.some(o => o.x === x && o.y === y)) return true;
+      if (food && food.x === x && food.y === y) return true;
+      if (bonusFood && bonusFood.x === x && bonusFood.y === y) return true;
+      return false;
+    }
+
+    function randomFreeCell() {
+      let cell;
+      let tries = 0;
+      do {
+        cell = {
+          x: Math.floor(Math.random() * gridCount) * box,
+          y: Math.floor(Math.random() * gridCount) * box
+        };
+        tries++;
+      } while (isCellOccupied(cell.x, cell.y) && tries < 400);
+      return cell;
+    }
+
     function initGame() {
       score = 0;
+      foodsEaten = 0;
       document.getElementById("score").innerText = score;
       snake = [{ x: 10 * box, y: 10 * box }];
       d = "";
       nextD = "";
       isGameOver = false;
       isPaused = false;
+      bonusFood = null;
+      bonusTimer = 0;
       particles = [];
       floatingTexts = [];
       document.getElementById("pauseBtn").innerText = "مکث";
-      food = randomFood();
+      document.getElementById("bonusBarWrap").classList.remove("active");
+
+      generateObstacles();
+      food = {};
+      food = randomFreeCell();
 
       clearInterval(gameInterval);
       const speed = parseInt(document.getElementById("speed").value);
@@ -200,10 +344,13 @@
 
     function setDirection(newDir) {
       if (isGameOver || isPaused) return;
-      if (newDir === "LEFT" && d !== "RIGHT") nextD = "LEFT";
-      else if (newDir === "UP" && d !== "DOWN") nextD = "UP";
-      else if (newDir === "RIGHT" && d !== "LEFT") nextD = "RIGHT";
-      else if (newDir === "DOWN" && d !== "UP") nextD = "DOWN";
+      let changed = false;
+      if (newDir === "LEFT" && d !== "RIGHT" && nextD !== "LEFT") { nextD = "LEFT"; changed = true; }
+      else if (newDir === "UP" && d !== "DOWN" && nextD !== "UP") { nextD = "UP"; changed = true; }
+      else if (newDir === "RIGHT" && d !== "LEFT" && nextD !== "RIGHT") { nextD = "RIGHT"; changed = true; }
+      else if (newDir === "DOWN" && d !== "UP" && nextD !== "DOWN") { nextD = "DOWN"; changed = true; }
+
+      if (changed) playMoveSound();
     }
 
     document.addEventListener("keydown", (e) => {
@@ -240,39 +387,25 @@
       }
     }, { passive: true });
 
-    function randomFood() {
-      let newFood;
-      while (true) {
-        newFood = {
-          x: Math.floor(Math.random() * gridCount) * box,
-          y: Math.floor(Math.random() * gridCount) * box
-        };
-        if (!snake.some(seg => seg.x === newFood.x && seg.y === newFood.y)) {
-          break;
-        }
-      }
-      return newFood;
-    }
-
-    function spawnEatEffects(x, y) {
-      const colors = ["#f38ba8", "#fab387", "#f9e2af", "#a6e3a1", "#89b4fa"];
-      for (let i = 0; i < 14; i++) {
-        const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.4;
-        const speed = 1.5 + Math.random() * 3;
+    function spawnEatEffects(x, y, label, palette) {
+      for (let i = 0; i < 16; i++) {
+        const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.4;
+        const speed = 1.5 + Math.random() * 3.2;
         particles.push({
           x: x + box / 2,
           y: y + box / 2,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           radius: 2.5 + Math.random() * 2.5,
-          color: colors[i % colors.length],
+          color: palette[i % palette.length],
           alpha: 1
         });
       }
       floatingTexts.push({
         x: x + box / 2,
         y: y + box / 2,
-        text: "+1",
+        text: label,
+        color: palette[0],
         alpha: 1
       });
     }
@@ -289,12 +422,35 @@
       }
     }
 
+    function drawObstacles() {
+      for (const obs of obstacles) {
+        ctx.save();
+        ctx.fillStyle = "#585b70";
+        ctx.strokeStyle = "#9399b2";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(obs.x + 1, obs.y + 1, box - 2, box - 2, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // بافت ضربدری روی مانع
+        ctx.strokeStyle = "#313244";
+        ctx.beginPath();
+        ctx.moveTo(obs.x + 4, obs.y + 4);
+        ctx.lineTo(obs.x + box - 4, obs.y + box - 4);
+        ctx.moveTo(obs.x + box - 4, obs.y + 4);
+        ctx.lineTo(obs.x + 4, obs.y + box - 4);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     function drawFood() {
-      pulsePhase += 0.18;
-      const pulse = Math.sin(pulsePhase) * 1.6;
+      pulsePhase += 0.2;
+      const pulse = Math.sin(pulsePhase) * 1.5;
       const cx = food.x + box / 2;
       const cy = food.y + box / 2;
-      const r = box / 2.4 + pulse * 0.4;
+      const r = box / 2.4 + pulse * 0.35;
 
       ctx.save();
       ctx.shadowColor = "#f38ba8";
@@ -310,11 +466,36 @@
       ctx.arc(cx, cy, Math.max(4, r), 0, Math.PI * 2);
       ctx.fill();
 
-      // برگ کوچک روی غذا
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#a6e3a1";
       ctx.beginPath();
       ctx.ellipse(cx + 2, cy - r, 3.2, 1.5, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBonusFood() {
+      if (!bonusFood) return;
+      const cx = bonusFood.x + box / 2;
+      const cy = bonusFood.y + box / 2;
+      const outerR = box / 2.1 + Math.sin(pulsePhase * 1.5) * 1.2;
+      const innerR = outerR * 0.48;
+
+      ctx.save();
+      ctx.shadowColor = "#f9e2af";
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = "#f9e2af";
+
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const angle = (Math.PI * i) / 5 - Math.PI / 2;
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
@@ -331,7 +512,6 @@
           ctx.shadowBlur = 10;
           ctx.fillStyle = "#a6e3a1";
         } else {
-          // ترکیب تدریجی رنگ سبز به فیروزه‌ای در بدن
           ctx.fillStyle = i % 2 === 0
             ? `rgba(64, 160, 43, ${1 - ratio * 0.35})`
             : `rgba(23, 146, 153, ${1 - ratio * 0.35})`;
@@ -397,7 +577,7 @@
         }
         ctx.save();
         ctx.globalAlpha = ft.alpha;
-        ctx.fillStyle = "#f9e2af";
+        ctx.fillStyle = ft.color;
         ctx.font = "bold 14px Tahoma";
         ctx.textAlign = "center";
         ctx.fillText(ft.text, ft.x, ft.y);
@@ -406,7 +586,7 @@
     }
 
     function drawOverlay(title, subtitle) {
-      ctx.fillStyle = "rgba(17, 17, 27, 0.78)";
+      ctx.fillStyle = "rgba(17, 17, 27, 0.8)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#f38ba8";
       ctx.font = "bold 22px Tahoma";
@@ -417,11 +597,23 @@
       ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 + 22);
     }
 
+    function updateScore(points) {
+      score += points;
+      document.getElementById("score").innerText = score;
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("snakeHighScore", highScore);
+        document.getElementById("highScore").innerText = highScore;
+      }
+    }
+
     function gameLoop() {
       if (isPaused || isGameOver) {
         if (particles.length > 0 || floatingTexts.length > 0) {
           drawBoard();
+          drawObstacles();
           drawFood();
+          drawBonusFood();
           drawSnake();
           drawEffects();
           if (isGameOver) {
@@ -433,9 +625,21 @@
 
       d = nextD;
       drawBoard();
+      drawObstacles();
       drawFood();
 
       if (d !== "") {
+        // مدیریت زمان غذای ویژه
+        if (bonusFood) {
+          bonusTimer--;
+          const pct = Math.max(0, (bonusTimer / bonusMaxTime) * 100);
+          document.getElementById("bonusBar").style.width = pct + "%";
+          if (bonusTimer <= 0) {
+            bonusFood = null;
+            document.getElementById("bonusBarWrap").classList.remove("active");
+          }
+        }
+
         let snakeX = snake[0].x;
         let snakeY = snake[0].y;
 
@@ -444,29 +648,53 @@
         if (d === "RIGHT") snakeX += box;
         if (d === "DOWN") snakeY += box;
 
+        let grew = false;
+
+        // خوردن غذای معمولی
         if (snakeX === food.x && snakeY === food.y) {
-          score++;
-          document.getElementById("score").innerText = score;
-          if (score > highScore) {
-            highScore = score;
-            localStorage.setItem("snakeHighScore", highScore);
-            document.getElementById("highScore").innerText = highScore;
+          updateScore(1);
+          foodsEaten++;
+          playEatSound();
+          spawnEatEffects(food.x, food.y, "+1", ["#a6e3a1", "#f38ba8", "#89b4fa"]);
+          food = randomFreeCell();
+          grew = true;
+
+          // ظاهر شدن غذای ویژه هر ۴ غذا یک‌بار
+          if (foodsEaten % 4 === 0 && !bonusFood) {
+            bonusFood = randomFreeCell();
+            bonusTimer = bonusMaxTime;
+            document.getElementById("bonusBar").style.width = "100%";
+            document.getElementById("bonusBarWrap").classList.add("active");
           }
-          spawnEatEffects(food.x, food.y);
-          food = randomFood();
-        } else {
+        }
+
+        // خوردن غذای ویژه
+        if (bonusFood && snakeX === bonusFood.x && snakeY === bonusFood.y) {
+          updateScore(5);
+          playBonusSound();
+          spawnEatEffects(bonusFood.x, bonusFood.y, "+5 ★", ["#f9e2af", "#fab387", "#a6e3a1"]);
+          bonusFood = null;
+          document.getElementById("bonusBarWrap").classList.remove("active");
+          grew = true;
+        }
+
+        if (!grew) {
           snake.pop();
         }
 
         let newHead = { x: snakeX, y: snakeY };
 
+        // بررسی برخورد با دیوار، بدن مار یا موانع
         if (
           snakeX < 0 || snakeX >= canvas.width ||
           snakeY < 0 || snakeY >= canvas.height ||
-          snake.some(seg => seg.x === newHead.x && seg.y === newHead.y)
+          snake.some(seg => seg.x === newHead.x && seg.y === newHead.y) ||
+          obstacles.some(obs => obs.x === newHead.x && obs.y === newHead.y)
         ) {
           clearInterval(gameInterval);
           isGameOver = true;
+          playGameOverSound();
+          drawBonusFood();
           drawSnake();
           drawEffects();
           drawOverlay("بازی تمام شد!", "برای بازی دوباره دکمه شروع مجدد را بزنید");
@@ -476,6 +704,7 @@
         snake.unshift(newHead);
       }
 
+      drawBonusFood();
       drawSnake();
       drawEffects();
     }
