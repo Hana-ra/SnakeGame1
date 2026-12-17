@@ -303,8 +303,8 @@
       <div class="setting-row">
         <label for="touchMode">حالت لمسی:</label>
         <select id="touchMode">
-          <option value="swipe" selected>فقط کشیدن انگشت</option>
-          <option value="buttons">فقط دکمه‌های جهت</option>
+          <option value="buttons" selected>فقط دکمه‌های جهت</option>
+          <option value="swipe">فقط کشیدن انگشت</option>
           <option value="both">هردو (دکمه + کشیدن)</option>
         </select>
       </div>
@@ -320,9 +320,9 @@
       <div class="setting-row">
         <label for="speed">سرعت پایه:</label>
         <select id="speed">
-          <option value="210">خیلی آهسته</option>
-          <option value="165" selected>معمولی (آرام)</option>
-          <option value="115">سریع</option>
+          <option value="250">خیلی آهسته</option>
+          <option value="200" selected>معمولی (آرام)</option>
+          <option value="130">سریع</option>
         </select>
       </div>
 
@@ -410,7 +410,7 @@
     let d = "";
     let nextD = "";
     let gameInterval;
-    let currentSpeed = 165;
+    let currentSpeed = 200;
     let isGameOver = false;
     let isPaused = false;
     let wasPausedBeforeModal = false;
@@ -420,8 +420,10 @@
     let floatingTexts = [];
     let pulsePhase = 0;
 
+    const SETTINGS_KEY = "snakeSettings_v2";
+
     function loadSavedSettings() {
-      const saved = JSON.parse(localStorage.getItem("snakeSettings") || "{}");
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
       if (saved.theme) document.getElementById("themeSelect").value = saved.theme;
       if (saved.touchMode) document.getElementById("touchMode").value = saved.touchMode;
       if (saved.wallMode) document.getElementById("wallMode").value = saved.wallMode;
@@ -443,7 +445,7 @@
         obstacleMode: document.getElementById("obstacleMode").value,
         powerupMode: document.getElementById("powerupMode").value
       };
-      localStorage.setItem("snakeSettings", JSON.stringify(data));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
     }
 
     function applyThemeColors() {
@@ -616,10 +618,10 @@
     function updateLoopSpeed() {
       const baseSpeed = parseInt(document.getElementById("speed").value, 10);
       const levelEnabled = document.getElementById("levelMode").value === "on";
-      let targetSpeed = levelEnabled ? Math.max(85, baseSpeed - (level - 1) * 7) : baseSpeed;
+      let targetSpeed = levelEnabled ? Math.max(95, baseSpeed - (level - 1) * 8) : baseSpeed;
 
       if (activePowerup && activePowerup.type === "slow") {
-        targetSpeed = Math.min(260, Math.round(targetSpeed * 1.45));
+        targetSpeed = Math.min(290, Math.round(targetSpeed * 1.45));
       }
 
       if (targetSpeed !== currentSpeed || !gameInterval) {
