@@ -303,9 +303,9 @@
       <div class="setting-row">
         <label for="touchMode">حالت لمسی:</label>
         <select id="touchMode">
-          <option value="both" selected>هردو (دکمه + کشیدن)</option>
+          <option value="swipe" selected>فقط کشیدن انگشت</option>
           <option value="buttons">فقط دکمه‌های جهت</option>
-          <option value="swipe">فقط کشیدن انگشت</option>
+          <option value="both">هردو (دکمه + کشیدن)</option>
         </select>
       </div>
 
@@ -457,7 +457,8 @@
     function applyTouchMode() {
       const mode = document.getElementById("touchMode").value;
       const dPad = document.getElementById("dPad");
-      dPad.classList.toggle("hidden", mode === "swipe");
+      const showButtons = mode === "buttons" || mode === "both";
+      dPad.classList.toggle("hidden", !showButtons);
     }
 
     let audioCtx = null;
@@ -711,14 +712,19 @@
     let touchStartX = 0;
     let touchStartY = 0;
 
+    function isSwipeEnabled() {
+      const mode = document.getElementById("touchMode").value;
+      return mode === "swipe" || mode === "both";
+    }
+
     canvas.addEventListener("touchstart", (e) => {
-      if (document.getElementById("touchMode").value === "buttons") return;
+      if (!isSwipeEnabled()) return;
       touchStartX = e.changedTouches[0].screenX;
       touchStartY = e.changedTouches[0].screenY;
     }, { passive: true });
 
     canvas.addEventListener("touchend", (e) => {
-      if (document.getElementById("touchMode").value === "buttons") return;
+      if (!isSwipeEnabled()) return;
       let touchEndX = e.changedTouches[0].screenX;
       let touchEndY = e.changedTouches[0].screenY;
       let dx = touchEndX - touchStartX;
