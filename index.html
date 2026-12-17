@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>بازی مار - نسخه نهایی</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
   <style>
     :root {
       --bg-top: #24273a;
@@ -145,6 +147,9 @@
       margin-top: 10px;
       direction: ltr;
     }
+    .d-pad.hidden {
+      display: none;
+    }
     .d-btn {
       background: linear-gradient(180deg, #313244, #24273a);
       color: var(--accent);
@@ -273,7 +278,7 @@
 
   <canvas id="game" width="360" height="360"></canvas>
 
-  <div class="d-pad">
+  <div class="d-pad" id="dPad">
     <button class="d-btn up" onclick="setDirection('UP')">▲</button>
     <button class="d-btn left" onclick="setDirection('LEFT')">◀</button>
     <button class="d-btn down" onclick="setDirection('DOWN')">▼</button>
@@ -296,6 +301,15 @@
       </div>
 
       <div class="setting-row">
+        <label for="touchMode">حالت لمسی:</label>
+        <select id="touchMode">
+          <option value="both" selected>هردو (دکمه + کشیدن)</option>
+          <option value="buttons">فقط دکمه‌های جهت</option>
+          <option value="swipe">فقط کشیدن انگشت</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
         <label for="wallMode">نوع دیوار:</label>
         <select id="wallMode">
           <option value="solid">دیوار کشنده</option>
@@ -306,9 +320,9 @@
       <div class="setting-row">
         <label for="speed">سرعت پایه:</label>
         <select id="speed">
-          <option value="150">آهسته</option>
-          <option value="110" selected>معمولی</option>
-          <option value="78">سریع</option>
+          <option value="210">خیلی آهسته</option>
+          <option value="165" selected>معمولی (آرام)</option>
+          <option value="115">سریع</option>
         </select>
       </div>
 
@@ -396,7 +410,7 @@
     let d = "";
     let nextD = "";
     let gameInterval;
-    let currentSpeed = 110;
+    let currentSpeed = 165;
     let isGameOver = false;
     let isPaused = false;
     let wasPausedBeforeModal = false;
@@ -409,17 +423,20 @@
     function loadSavedSettings() {
       const saved = JSON.parse(localStorage.getItem("snakeSettings") || "{}");
       if (saved.theme) document.getElementById("themeSelect").value = saved.theme;
+      if (saved.touchMode) document.getElementById("touchMode").value = saved.touchMode;
       if (saved.wallMode) document.getElementById("wallMode").value = saved.wallMode;
       if (saved.speed) document.getElementById("speed").value = saved.speed;
       if (saved.levelMode) document.getElementById("levelMode").value = saved.levelMode;
       if (saved.obstacleMode) document.getElementById("obstacleMode").value = saved.obstacleMode;
       if (saved.powerupMode) document.getElementById("powerupMode").value = saved.powerupMode;
       applyThemeColors();
+      applyTouchMode();
     }
 
     function saveSettings() {
       const data = {
         theme: document.getElementById("themeSelect").value,
+        touchMode: document.getElementById("touchMode").value,
         wallMode: document.getElementById("wallMode").value,
         speed: document.getElementById("speed").value,
         levelMode: document.getElementById("levelMode").value,
@@ -435,6 +452,12 @@
       document.documentElement.style.setProperty("--bg-bottom", t.bgBottom);
       document.documentElement.style.setProperty("--accent", t.accent);
       document.documentElement.style.setProperty("--accent-2", t.accent2);
+    }
+
+    function applyTouchMode() {
+      const mode = document.getElementById("touchMode").value;
+      const dPad = document.getElementById("dPad");
+      dPad.classList.toggle("hidden", mode === "swipe");
     }
 
     let audioCtx = null;
@@ -515,6 +538,7 @@
     function applySettings() {
       saveSettings();
       applyThemeColors();
+      applyTouchMode();
       document.getElementById("settingsModal").classList.remove("open");
       initGame();
     }
@@ -591,10 +615,10 @@
     function updateLoopSpeed() {
       const baseSpeed = parseInt(document.getElementById("speed").value, 10);
       const levelEnabled = document.getElementById("levelMode").value === "on";
-      let targetSpeed = levelEnabled ? Math.max(52, baseSpeed - (level - 1) * 7) : baseSpeed;
+      let targetSpeed = levelEnabled ? Math.max(85, baseSpeed - (level - 1) * 7) : baseSpeed;
 
       if (activePowerup && activePowerup.type === "slow") {
-        targetSpeed = Math.min(210, Math.round(targetSpeed * 1.45));
+        targetSpeed = Math.min(260, Math.round(targetSpeed * 1.45));
       }
 
       if (targetSpeed !== currentSpeed || !gameInterval) {
@@ -611,7 +635,6 @@
       document.getElementById("score").innerText = score;
       document.getElementById("level").innerText = level;
 
-      // شروع مار با یک سر و یک بخش دم
       snake = [
         { x: 10 * box, y: 10 * box },
         { x: 9 * box, y: 10 * box }
@@ -633,6 +656,7 @@
       document.getElementById("bonusBarWrap").classList.remove("active");
       document.getElementById("powerBarWrap").classList.remove("active");
       syncWallStyle();
+      applyTouchMode();
 
       generateObstacles(0);
       food = {};
@@ -657,7 +681,6 @@
 
     function setDirection(newDir) {
       if (isGameOver || isPaused || isModalOpen()) return;
-      // جلوگیری از حرکت مستقیم به سمت دم در لحظه شروع بازی
       if (d === "" && newDir === "LEFT") return;
 
       let changed = false;
@@ -689,11 +712,13 @@
     let touchStartY = 0;
 
     canvas.addEventListener("touchstart", (e) => {
+      if (document.getElementById("touchMode").value === "buttons") return;
       touchStartX = e.changedTouches[0].screenX;
       touchStartY = e.changedTouches[0].screenY;
     }, { passive: true });
 
     canvas.addEventListener("touchend", (e) => {
+      if (document.getElementById("touchMode").value === "buttons") return;
       let touchEndX = e.changedTouches[0].screenX;
       let touchEndY = e.changedTouches[0].screenY;
       let dx = touchEndX - touchStartX;
@@ -904,7 +929,6 @@
 
         if (isHead) {
           ctx.shadowBlur = 0;
-          // جهت پیش‌فرض چشم‌ها به سمت راست (مخالف دم) است
           let eye1 = { x: seg.x + 13, y: seg.y + 5 };
           let eye2 = { x: seg.x + 13, y: seg.y + 13 };
 
